@@ -3,6 +3,7 @@
 export const columns = ['No Tas', 'No Barang', 'Jenis Barang', 'Ket', 'No Laci', 'Harga'] as const
 
 export interface InventoryRow {
+  id: string
   values: string[]
   searchableName: string
 }
@@ -20,11 +21,15 @@ export function parseInventory(csv: string): InventoryRow[] {
   }
 
   const nameIndex = columns.indexOf('Ket')
+  const occurrences = new Map<string, number>()
   return rows.map(values => {
     if (values.length !== columns.length) {
       throw new Error('Jumlah kolom pada baris CSV tidak sesuai.')
     }
-    return { values, searchableName: values[nameIndex].toLowerCase() }
+    const key = JSON.stringify(values)
+    const occurrence = (occurrences.get(key) ?? 0) + 1
+    occurrences.set(key, occurrence)
+    return { id: `csv:${occurrence}:${key}`, values, searchableName: values[nameIndex].toLowerCase() }
   })
 }
 

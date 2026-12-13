@@ -23,6 +23,14 @@ On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd ci` and `npm.cmd run de
 
 The CSV is the current source of truth. Replace `public/inventory.csv` with a fresh CSV export, then reload the app. The export must include the columns `No Tas`, `No Barang`, `Jenis Barang`, `Ket`, `No Laci`, and `Harga` in that order. The app searches `Ket` and displays all six columns.
 
+## Manage inventory items
+
+- **Add** an item by selecting **Tambah barang** on the inventory page. Fill in **Ket** (item name or description) and any other details, then select **Simpan**. The app opens the saved item's detail page.
+- **Edit** an item by clicking its row in the inventory list. Change any of the six fields and select **Simpan**. The app shows a success message and returns to the full inventory list.
+- **Delete** an item by clicking its row and selecting **Hapus barang**. Choose **Ya, hapus** to remove it and return to the list, or **Batal** to keep it.
+
+The browser stores additions, edits, and deletions. Use the same browser profile and app address to see them after a reload. The CSV supplies the base inventory and retains its original contents. If a replacement CSV changes an original row, saved edits or deletions for the old row no longer apply.
+
 ## Build
 
 Run `npm run build` to type-check the app and create a static build in `dist/`. Run `npm run preview` to try that build locally.

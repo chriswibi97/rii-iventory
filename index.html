@@ -13,8 +13,13 @@
     </div>
   </header>
   <main class="wrap">
+    <p id="storage-warning" role="alert" hidden>Perubahan lokal tidak dapat dimuat.</p>
+    <section id="list" aria-label="Daftar barang">
     <section class="search-panel" aria-label="Pencarian inventaris">
-      <label for="search">Cari nama barang</label>
+      <div class="search-heading">
+        <label for="search">Cari nama barang</label>
+        <a id="add" class="button-link" href="#new" hidden>Tambah barang</a>
+      </div>
       <div class="search-row">
         <input id="search" type="search" placeholder="Contoh: seal, rxking, paking" autocomplete="off">
         <button id="clear" type="button" aria-label="Hapus pencarian" disabled>Hapus</button>
@@ -27,6 +32,30 @@
         <tbody id="rows"></tbody>
       </table>
     </div>
+    </section>
+    <section id="detail" class="detail-panel" aria-labelledby="detail-title" hidden>
+      <a href="#">Kembali ke daftar</a>
+      <h2 id="detail-title" tabindex="-1">Detail barang</h2>
+      <form id="item-form">
+        <div id="fields" class="field-grid"></div>
+        <div class="form-actions">
+          <button type="submit">Simpan</button>
+          <button id="delete-item" class="danger" type="button" hidden>Hapus barang</button>
+        </div>
+        <p id="save-status" role="status"></p>
+      </form>
+    </section>
+    <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+      <form method="dialog">
+        <h2 id="delete-title">Hapus barang?</h2>
+        <p id="delete-description">Barang ini akan dihapus dari daftar inventaris.</p>
+        <div class="form-actions">
+          <button class="secondary" value="cancel" autofocus>Batal</button>
+          <button class="danger" value="delete">Ya, hapus</button>
+        </div>
+      </form>
+    </dialog>
+    <p id="save-toast" role="status" aria-atomic="true"></p>
   </main>
   <script type="module" src="/src/main.ts"></script>
 </body>

@@ -44,3 +44,44 @@ td { border-top: 1px solid #e3e9df; white-space: pre-wrap; }
 tbody tr:nth-child(even) { background: #f8faf6; }
 th:not(:nth-child(4)), td:not(:nth-child(4)) { white-space: pre; }
 th:last-child, td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+.search-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+.search-heading label { margin-bottom: 0; }
+.button-link { padding: .5rem .8rem; border-radius: .55rem; background: #30513e; color: white; text-decoration: none; }
+a { color: #245239; text-underline-offset: .18em; }
+tbody tr { cursor: pointer; }
+tbody tr:hover, tbody tr:focus-within { background: #eaf2e6; }
+.detail-panel { max-width: 48rem; padding-top: 1.5rem; }
+.detail-panel h2 { margin: 1rem 0; }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.field-grid input, .field-grid textarea { width: 100%; color: inherit; background: white; }
+.field-grid textarea { font: inherit; padding: .65rem .85rem; border: 1px solid #809486; border-radius: .55rem; min-height: 5rem; resize: vertical; }
+#save-status { margin: .75rem 0 0; }
+@media (max-width: 520px) {
+  .field-grid { grid-template-columns: 1fr; }
+}
+
+#save-toast {
+  position: fixed;
+  z-index: 2;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin: 0 0 0 auto;
+  padding: .8rem 1rem;
+  border-radius: .55rem;
+  color: #fff;
+  background: #245239;
+  box-shadow: 0 4px 16px #15281f33;
+}
+#save-toast:empty { padding: 0; box-shadow: none; }
+
+.form-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+button.danger { background: #9a2828; border-color: #9a2828; }
+button.secondary { background: #fff; color: #183127; border-color: #809486; }
+dialog { max-width: min(26rem, calc(100% - 2rem)); padding: 1.5rem; border: 1px solid #ccd8cc; border-radius: .7rem; color: inherit; }
+dialog::backdrop { background: #15281f80; }
+dialog h2 { margin: 0 0 .5rem; }
+dialog p { margin: 0 0 1.25rem; }
