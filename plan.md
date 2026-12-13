@@ -1,8 +1,8 @@
-﻿# Yamaha inventory search app
+# Yamaha inventory search app
 
 ## Goal
 
-Build a browser app that searches the Yamaha inventory as you type. Every input change, including deletion, paste, and clearing the field, immediately checks every inventory row. Show every row whose item name contains the search text anywhere, regardless of capitalization.
+Build a browser app that searches the Yamaha inventory as you type. Every input change, including deletion, paste, and clearing the field, immediately checks every inventory row. Show every row whose item name or part number contains the search text anywhere, regardless of capitalization.
 
 ## Inventory data
 
@@ -17,12 +17,12 @@ Use `LACI YMH - DB LACI YAMAHA.csv` as the source of truth for v1. Update the ap
 | `No Laci` | Drawer location |
 | `Harga` | Price |
 
-Use `Ket` as the searchable item name because it contains descriptions such as `Seal gir depan rxking`, while `Jenis Barang` contains the category `Seal`. Some rows have blank bag numbers or item types. Keep those rows and display all six columns for each result using the original CSV headers and values.
+Search `No Barang` for part numbers and use `Ket` as the searchable item name because it contains descriptions such as `Seal gir depan rxking`, while `Jenis Barang` contains the category `Seal`. Some rows have blank bag numbers or item types. Keep those rows and display all six columns for each result using the original CSV headers and values.
 
 ## Search and interface
 
 - Put a labeled search field above the results and add a clear button with an accessible label.
-- Trim leading and trailing spaces from the query and compare it with each `Ket` value case-insensitively using a literal substring match.
+- Trim leading and trailing spaces from the query and compare it with each `Ket` and `No Barang` value case-insensitively using a literal substring match.
 - Refresh results on the input event without a submit button, debounce, or network request per keystroke.
 - Show all inventory rows when the query is empty. Keep CSV order and retain repeated descriptions so users can see every matching part and drawer location.
 - Show the match count and a clear no-results message. Keep the search field focused while results change.
@@ -32,7 +32,7 @@ Use `Ket` as the searchable item name because it contains descriptions such as `
 
 1. Set up a small static browser app with Vite and TypeScript. Load the CSV once at startup and search the parsed rows in memory. The supplied CSV is about 44 KB, so start with a full scan on each edit.
 2. Use a CSV parser that handles quoted commas, escaped quotes, and multiline cells. Locate the six-column header after the leading blank record, skip fully blank records, and preserve partially populated rows. Keep identifiers and rupiah prices as text, including values like `Rp35.000`.
-3. Store the original row values for display and compute a lowercase `Ket` value once per row. On each input change, filter the full dataset and update the count and table.
+3. Keep the original row values for display. On each input change, compare the query with the lowercase `Ket` and `No Barang` values, then update the count and table.
 4. Show a loading message while the file loads and a readable error if fetching or parsing fails. Confirm who should have access before making the app and its CSV publicly reachable.
 
 ## Future Google Sheets integration
@@ -46,5 +46,5 @@ Read from Google Sheets when the app opens and offer a refresh action to pick up
 - Typing `rxking` or `RXKING` includes the row for `Seal gir depan rxking` and displays all six fields, including drawer `A10` and price `Rp35.000`.
 - Deleting characters broadens the results immediately. Clearing the input restores the full inventory.
 - Searching `PAKING MANIPUL` includes both sample rows in drawers `MOG/3` and `MOG/4`, even with blank bag and item type fields.
-- A query with no matching description shows zero matches. A value present only in a part number, drawer, or price does not produce a match.
+- A part number or partial part number such as `93102-268` matches the correct item. A query with no matching description or part number shows zero matches. Drawer and price values are not searched.
 - Confirm keyboard input, paste, clearing, and the table on desktop and a narrow screen using the supplied CSV.

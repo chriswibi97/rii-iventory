@@ -1,6 +1,6 @@
 # Inventaris Yamaha
 
-Search Yamaha inventory by item name or description. Results update as you type or delete and show all six inventory columns. Clear the search to show the full inventory.
+Search Yamaha inventory by item name, description, or part number. Results update as you type or delete and show all six inventory columns. Clear the search to show the full inventory.
 
 ## Run locally
 
@@ -15,13 +15,24 @@ Search Yamaha inventory by item name or description. Results update as you type 
    ```
 
 4. Open [http://localhost:5173](http://localhost:5173) or use the address printed by Vite if the port is already in use.
-5. Try typing `rxking` in the search field. Press Ctrl+C in the terminal to stop the local server.
+5. Try typing `rxking` or `93102-268` in the search field. Press Ctrl+C in the terminal to stop the local server.
 
 On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd ci` and `npm.cmd run dev`.
 
+## Search the inventory
+
+- Search by name or description in **Ket**, such as `rxking`.
+- Search by part number in **No Barang**, such as `93102-26861` or the partial number `93102-268`.
+
+Matching ignores capitalization and checks for the text anywhere in either column. Typing, deleting, or clearing updates the results immediately. Every match shows all six columns.
+
+## Love theme
+
+The rose-and-cream home page opens with floating hearts and two heart-firework bursts. Saving a new or edited item triggers a heart celebration. The app follows your device's reduced-motion setting.
+
 ## Update the inventory
 
-The CSV is the current source of truth. Replace `public/inventory.csv` with a fresh CSV export, then reload the app. The export must include the columns `No Tas`, `No Barang`, `Jenis Barang`, `Ket`, `No Laci`, and `Harga` in that order. The app searches `Ket` and displays all six columns.
+The CSV is the current source of truth. Replace `public/inventory.csv` with a fresh CSV export, then reload the app. The export must include the columns `No Tas`, `No Barang`, `Jenis Barang`, `Ket`, `No Laci`, and `Harga` in that order. The app searches both `Ket` and `No Barang` and displays all six columns.
 
 ## Manage inventory items
 

@@ -1,11 +1,10 @@
-﻿import Papa from 'papaparse'
+import Papa from 'papaparse'
 
 export const columns = ['No Tas', 'No Barang', 'Jenis Barang', 'Ket', 'No Laci', 'Harga'] as const
 
 export interface InventoryRow {
   id: string
   values: string[]
-  searchableName: string
 }
 
 export function parseInventory(csv: string): InventoryRow[] {
@@ -29,11 +28,18 @@ export function parseInventory(csv: string): InventoryRow[] {
     const key = JSON.stringify(values)
     const occurrence = (occurrences.get(key) ?? 0) + 1
     occurrences.set(key, occurrence)
-    return { id: `csv:${occurrence}:${key}`, values, searchableName: values[nameIndex].toLowerCase() }
+    return { id: `csv:${occurrence}:${key}`, values }
   })
 }
 
 export function findInventory(rows: InventoryRow[], input: string): InventoryRow[] {
   const query = input.trim().toLowerCase()
-  return query ? rows.filter(row => row.searchableName.includes(query)) : rows
+  if (!query) return rows
+
+  const nameIndex = columns.indexOf('Ket')
+  const partNumberIndex = columns.indexOf('No Barang')
+  return rows.filter(({ values }) =>
+    values[nameIndex].toLowerCase().includes(query) ||
+    values[partNumberIndex].toLowerCase().includes(query),
+  )
 }

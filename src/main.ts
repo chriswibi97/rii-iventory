@@ -1,4 +1,4 @@
-﻿import { columns, findInventory, parseInventory, type InventoryRow } from './inventory'
+import { columns, findInventory, parseInventory, type InventoryRow } from './inventory'
 import './style.css'
 
 const search = document.querySelector<HTMLInputElement>('#search')!
@@ -55,11 +55,6 @@ function savedValues(id: string): string[] | undefined {
   }
 }
 
-function updateRow(row: InventoryRow, values: string[]) {
-  row.values = values
-  row.searchableName = values[nameIndex].toLowerCase()
-}
-
 function renderResults() {
   clear.disabled = search.value === ''
   if (!inventory) return
@@ -105,6 +100,7 @@ function showPage(announce = false) {
   list.hidden = isDetail
   detail.hidden = !isDetail
   activeId = item?.id
+  notice.classList.remove('celebrate')
   notice.textContent = ''
   if (!isDetail) {
     renderResults()
@@ -144,7 +140,7 @@ form.addEventListener('submit', event => {
     return
   }
 
-  const row = existing ?? { id: `new:${crypto.randomUUID()}`, values, searchableName: '' }
+  const row = existing ?? { id: `new:${crypto.randomUUID()}`, values }
   try {
     localStorage.setItem(storagePrefix + row.id, JSON.stringify(values))
   } catch (error) {
@@ -153,8 +149,9 @@ form.addEventListener('submit', event => {
     return
   }
 
-  updateRow(row, values)
+  row.values = values
   if (existing) {
+    toast.classList.add('celebrate')
     returnHome('Perubahan barang berhasil disimpan.')
     return
   }
@@ -162,6 +159,7 @@ form.addEventListener('submit', event => {
   history.replaceState(null, '', itemUrl(row.id))
   showPage()
   title.focus()
+  notice.classList.add('celebrate')
   notice.textContent = 'Barang disimpan.'
 })
 
@@ -172,7 +170,10 @@ function returnHome(message: string) {
   window.scrollTo(0, 0)
   toast.textContent = message
   window.clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => { toast.textContent = '' }, 4500)
+  toastTimer = window.setTimeout(() => {
+    toast.classList.remove('celebrate')
+    toast.textContent = ''
+  }, 4500)
 }
 
 deleteButton.addEventListener('click', () => {
@@ -191,6 +192,7 @@ deleteDialog.addEventListener('close', () => {
   }
 
   inventory = inventory.filter(row => row.id !== activeId)
+  toast.classList.remove('celebrate')
   returnHome('Barang berhasil dihapus.')
 })
 
@@ -203,13 +205,13 @@ async function loadInventory() {
       rows = rows.filter(row => localStorage.getItem(storagePrefix + row.id) !== deleted)
       for (const row of rows) {
         const values = savedValues(row.id)
-        if (values) updateRow(row, values)
+        if (values) row.values = values
       }
       for (const key of Object.keys(localStorage)) {
         if (!key.startsWith(storagePrefix + 'new:')) continue
         const id = key.slice(storagePrefix.length)
         const values = savedValues(id)
-        if (values) rows.push({ id, values, searchableName: values[nameIndex].toLowerCase() })
+        if (values) rows.push({ id, values })
       }
     } catch (error) {
       console.error('Gagal membaca perubahan lokal.', error)
