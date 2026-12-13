@@ -48,8 +48,10 @@ export function findInventory(rows: InventoryRow[], input: string): InventoryRow
 
   const nameIndex = columns.indexOf('Ket')
   const partNumberIndex = columns.indexOf('No Barang')
+  const drawerIndex = columns.indexOf('No Laci')
   return rows.filter(({ values }) =>
     values[nameIndex].toLowerCase().includes(query) ||
-    values[partNumberIndex].toLowerCase().includes(query),
+    values[partNumberIndex].toLowerCase().includes(query) ||
+    values[drawerIndex].toLowerCase().includes(query),
   )
 }

@@ -1,6 +1,6 @@
 # Inventaris Yamaha
 
-Search Yamaha inventory by item name, description, part number, or bag number. Results update as you type or delete and show all six inventory columns. Clear the search to show the full inventory.
+Search Yamaha inventory by item name, description, part number, bag number, or drawer location. Results update as you type or delete and show all six inventory columns. Clear the search to show the full inventory.
 
 ## Use the hosted app
 
@@ -34,8 +34,9 @@ On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd ci` and `npm.cmd run de
 - Search by name or description in **Ket**, such as `rxking`.
 - Search by part number in **No Barang**, such as `93102-26861` or the partial number `93102-268`.
 - Find all items in one bag with its **No Tas**, for example `tas 22`. `Tas22` and `TAS 22` match the same bag. Type `tas` to see items with a numbered bag.
+- Search by drawer location in **No Laci**, such as `MOG/3` or `A10`.
 
-Name and part-number searches ignore capitalization and match text anywhere in either column. A complete bag query matches only that bag. Typing, deleting, or clearing updates the results immediately. Every match shows all six columns.
+Name, part-number, and drawer searches ignore capitalization and match text anywhere in those columns. A complete bag query matches only that bag. Typing, deleting, or clearing updates the results immediately. Every match shows all six columns.
 
 ## Love theme
 
