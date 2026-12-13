@@ -2,7 +2,17 @@
 
 Search Yamaha inventory by item name, description, or part number. Results update as you type or delete and show all six inventory columns. Clear the search to show the full inventory.
 
-## Run locally
+## Use the hosted app
+
+The original **LACI YMH** Google Sheet is the source of truth for the hosted app. Adding, editing, or deleting an item updates its **DB LACI YAMAHA** tab. Google Apps Script runs as the signed-in user, and the app checks that the account already has edit access to the Sheet.
+
+1. Get a copy of **Inventaris Yamaha.url** from the app owner. On Windows, save it to your desktop and double-click it. You can also open the private app link directly in your browser.
+2. Sign in with the Google account that has **Editor** access to the original Sheet.
+3. On your first visit, Google may ask you to review and authorize the app. Once authorized, you can search and manage items in your browser.
+
+Hosted users only need a browser and the authorized Google account. For deployment and shortcut setup, see the [Apps Script guide](apps-script/README.md).
+
+## Run the CSV development version locally
 
 1. Install Node.js 22.12 or newer on a supported release line. The Node.js installer includes npm.
 2. Save your Yamaha inventory export as `public/inventory.csv`. Create the `public` folder if needed.
@@ -30,9 +40,9 @@ Matching ignores capitalization and checks for the text anywhere in either colum
 
 The rose-and-cream home page opens with floating hearts and two heart-firework bursts. Saving a new or edited item triggers a heart celebration. The app follows your device's reduced-motion setting.
 
-## Update the inventory
+## Update the local development CSV
 
-The CSV is the current source of truth. Replace `public/inventory.csv` with a fresh CSV export, then reload the app. The export must include the columns `No Tas`, `No Barang`, `Jenis Barang`, `Ket`, `No Laci`, and `Harga` in that order. The app searches both `Ket` and `No Barang` and displays all six columns.
+The local development version loads its starting inventory from a CSV export. Replace `public/inventory.csv` with a fresh CSV export, then reload the app. The export must include the columns `No Tas`, `No Barang`, `Jenis Barang`, `Ket`, `No Laci`, and `Harga` in that order. The app searches both `Ket` and `No Barang` and displays all six columns.
 
 ## Manage inventory items
 
@@ -40,7 +50,7 @@ The CSV is the current source of truth. Replace `public/inventory.csv` with a fr
 - **Edit** an item by clicking its row in the inventory list. Change any of the six fields and select **Simpan**. The app shows a success message and returns to the full inventory list.
 - **Delete** an item by clicking its row and selecting **Hapus barang**. Choose **Ya, hapus** to remove it and return to the list, or **Batal** to keep it.
 
-The browser stores additions, edits, and deletions. Use the same browser profile and app address to see them after a reload. The CSV supplies the base inventory and retains its original contents. If a replacement CSV changes an original row, saved edits or deletions for the old row no longer apply.
+In the local CSV development version, the browser stores additions, edits, and deletions. Use the same browser profile and app address to see them after a reload. The CSV supplies the base inventory and retains its original contents. If a replacement CSV changes an original row, saved edits or deletions for the old row no longer apply.
 
 ## Build
 

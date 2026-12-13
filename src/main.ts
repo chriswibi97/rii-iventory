@@ -1,4 +1,5 @@
 import { columns, findInventory, parseInventory, type InventoryRow } from './inventory'
+import { requestSheet, usesGoogleSheet } from './google-sheet'
 import './style.css'
 
 const search = document.querySelector<HTMLInputElement>('#search')!
@@ -24,6 +25,15 @@ const nameIndex = columns.indexOf('Ket')
 const storagePrefix = 'rii-inventory:item:'
 let inventory: InventoryRow[] | undefined
 let activeId: string | undefined
+let sheetVersion = ''
+let saving = false
+const saveButton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
+
+function setSaving(value: boolean) {
+  saving = value
+  saveButton.disabled = value
+  deleteButton.disabled = value
+}
 
 const inputs = columns.map((column, index) => {
   const cell = document.createElement('th')
@@ -128,8 +138,9 @@ clear.addEventListener('click', () => {
 inputs[nameIndex].addEventListener('input', () => inputs[nameIndex].setCustomValidity(''))
 window.addEventListener('hashchange', () => showPage(true))
 
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
   event.preventDefault()
+  if (saving) return
   if (!inventory) return
   const existing = inventory.find(row => row.id === activeId)
   if (!existing && location.hash !== '#new') return
@@ -140,23 +151,37 @@ form.addEventListener('submit', event => {
     return
   }
 
-  const row = existing ?? { id: `new:${crypto.randomUUID()}`, values }
+  let savedId: string
+  setSaving(true)
   try {
-    localStorage.setItem(storagePrefix + row.id, JSON.stringify(values))
+    if (usesGoogleSheet) {
+      const saved = await requestSheet({ action: existing ? 'edit' : 'add', version: sheetVersion, id: existing?.id, values })
+      inventory = saved.rows
+      sheetVersion = saved.version
+      savedId = saved.savedId!
+    } else {
+      const row = existing ?? { id: 'new:' + crypto.randomUUID(), values }
+      localStorage.setItem(storagePrefix + row.id, JSON.stringify(values))
+      row.values = values
+      if (!existing) inventory.push(row)
+      savedId = row.id
+    }
   } catch (error) {
     console.error('Gagal menyimpan barang.', error)
-    notice.textContent = 'Barang gagal disimpan. Periksa penyimpanan browser dan coba lagi.'
+    notice.textContent = usesGoogleSheet && error instanceof Error
+      ? error.message
+      : 'Barang gagal disimpan. Coba lagi.'
     return
+  } finally {
+    setSaving(false)
   }
 
-  row.values = values
   if (existing) {
     toast.classList.add('celebrate')
     returnHome('Perubahan barang berhasil disimpan.')
     return
   }
-  inventory.push(row)
-  history.replaceState(null, '', itemUrl(row.id))
+  history.replaceState(null, '', itemUrl(savedId))
   showPage()
   title.focus()
   notice.classList.add('celebrate')
@@ -181,23 +206,43 @@ deleteButton.addEventListener('click', () => {
   deleteDialog.showModal()
 })
 
-deleteDialog.addEventListener('close', () => {
-  if (deleteDialog.returnValue !== 'delete' || !inventory || !activeId) return
+deleteDialog.addEventListener('close', async () => {
+  if (deleteDialog.returnValue !== 'delete' || !inventory || !activeId || saving) return
+  const id = activeId
+  setSaving(true)
   try {
-    localStorage.setItem(storagePrefix + activeId, deleted)
+    if (usesGoogleSheet) {
+      const saved = await requestSheet({ action: 'delete', version: sheetVersion, id })
+      inventory = saved.rows
+      sheetVersion = saved.version
+    } else {
+      localStorage.setItem(storagePrefix + id, deleted)
+      inventory = inventory.filter(row => row.id !== id)
+    }
   } catch (error) {
     console.error('Gagal menghapus barang.', error)
-    notice.textContent = 'Barang gagal dihapus. Periksa penyimpanan browser dan coba lagi.'
+    notice.textContent = usesGoogleSheet && error instanceof Error
+      ? error.message
+      : 'Barang gagal dihapus. Coba lagi.'
     return
+  } finally {
+    setSaving(false)
   }
 
-  inventory = inventory.filter(row => row.id !== activeId)
   toast.classList.remove('celebrate')
   returnHome('Barang berhasil dihapus.')
 })
 
 async function loadInventory() {
   try {
+    if (usesGoogleSheet) {
+      const snapshot = await requestSheet()
+      inventory = snapshot.rows
+      sheetVersion = snapshot.version
+      add.hidden = false
+      showPage()
+      return
+    }
     const response = await fetch(`${import.meta.env.BASE_URL}inventory.csv`)
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     let rows = parseInventory(await response.text())
@@ -221,8 +266,10 @@ async function loadInventory() {
     add.hidden = false
     showPage()
   } catch (error) {
-    console.error('Gagal memuat CSV inventaris.', error)
-    status.textContent = 'Inventaris gagal dimuat. Muat ulang halaman untuk mencoba lagi.'
+    console.error('Gagal memuat inventaris.', error)
+    status.textContent = usesGoogleSheet
+      ? 'Inventaris gagal dimuat dari Google Sheets. Periksa izin akun Google Anda dan muat ulang.'
+      : 'Inventaris gagal dimuat. Muat ulang halaman untuk mencoba lagi.'
   }
 }
 
