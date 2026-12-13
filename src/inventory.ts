@@ -36,6 +36,16 @@ export function findInventory(rows: InventoryRow[], input: string): InventoryRow
   const query = input.trim().toLowerCase()
   if (!query) return rows
 
+  const bagNumberPattern = /^tas\s*(\d+)$/
+  const requestedBagNumber = query.match(bagNumberPattern)?.[1]
+  if (query === 'tas' || requestedBagNumber !== undefined) {
+    const bagIndex = columns.indexOf('No Tas')
+    return rows.filter(({ values }) => {
+      const bagNumber = values[bagIndex].trim().toLowerCase().match(bagNumberPattern)?.[1]
+      return bagNumber !== undefined && (requestedBagNumber === undefined || bagNumber === requestedBagNumber)
+    })
+  }
+
   const nameIndex = columns.indexOf('Ket')
   const partNumberIndex = columns.indexOf('No Barang')
   return rows.filter(({ values }) =>

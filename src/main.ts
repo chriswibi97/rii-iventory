@@ -120,7 +120,6 @@ function showPage(announce = false) {
 
   title.textContent = isNew ? 'Tambah barang' : item ? 'Detail barang' : 'Barang tidak ditemukan'
   form.hidden = !isNew && !item
-  deleteButton.hidden = !item
   if (!form.hidden) {
     inputs.forEach((input, index) => { input.value = item?.values[index] ?? '' })
     inputs[nameIndex].required = isNew

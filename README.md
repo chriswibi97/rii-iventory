@@ -1,6 +1,6 @@
 # Inventaris Yamaha
 
-Search Yamaha inventory by item name, description, or part number. Results update as you type or delete and show all six inventory columns. Clear the search to show the full inventory.
+Search Yamaha inventory by item name, description, part number, or bag number. Results update as you type or delete and show all six inventory columns. Clear the search to show the full inventory.
 
 ## Use the hosted app
 
@@ -33,8 +33,9 @@ On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd ci` and `npm.cmd run de
 
 - Search by name or description in **Ket**, such as `rxking`.
 - Search by part number in **No Barang**, such as `93102-26861` or the partial number `93102-268`.
+- Find all items in one bag with its **No Tas**, for example `tas 22`. `Tas22` and `TAS 22` match the same bag. Type `tas` to see items with a numbered bag.
 
-Matching ignores capitalization and checks for the text anywhere in either column. Typing, deleting, or clearing updates the results immediately. Every match shows all six columns.
+Name and part-number searches ignore capitalization and match text anywhere in either column. A complete bag query matches only that bag. Typing, deleting, or clearing updates the results immediately. Every match shows all six columns.
 
 ## Love theme
 
@@ -42,13 +43,14 @@ The rose-and-cream home page opens with floating hearts and two heart-firework b
 
 ## Update the local development CSV
 
-The local development version loads its starting inventory from a CSV export. Replace `public/inventory.csv` with a fresh CSV export, then reload the app. The export must include the columns `No Tas`, `No Barang`, `Jenis Barang`, `Ket`, `No Laci`, and `Harga` in that order. The app searches both `Ket` and `No Barang` and displays all six columns.
+The local development version loads its starting inventory from a CSV export. Replace `public/inventory.csv` with a fresh CSV export, then reload the app. The export must include the columns `No Tas`, `No Barang`, `Jenis Barang`, `Ket`, `No Laci`, and `Harga` in that order. The same search works with the local CSV and the hosted Google Sheet.
 
 ## Manage inventory items
 
 - **Add** an item by selecting **Tambah barang** on the inventory page. Fill in **Ket** (item name or description) and any other details, then select **Simpan**. The app opens the saved item's detail page.
 - **Edit** an item by clicking its row in the inventory list. Change any of the six fields and select **Simpan**. The app shows a success message and returns to the full inventory list.
-- **Delete** an item by clicking its row and selecting **Hapus barang**. Choose **Ya, hapus** to remove it and return to the list, or **Batal** to keep it.
+
+The app currently offers adding and editing. Use the original Google Sheet if you need to remove an item.
 
 In the local CSV development version, the browser stores additions, edits, and deletions. Use the same browser profile and app address to see them after a reload. The CSV supplies the base inventory and retains its original contents. If a replacement CSV changes an original row, saved edits or deletions for the old row no longer apply.
 

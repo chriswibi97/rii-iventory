@@ -41,6 +41,15 @@ Make the original Google Sheet the source of truth when live access is ready. Ve
 
 Read from Google Sheets when the app opens and offer a refresh action to pick up changes during a session. Keep filtering the loaded rows locally on each input change. Show a clear error if the sheet cannot be read. Before cutover, verify that changing a row in Google Sheets updates the app after refresh.
 
+## No Tas search
+
+Use the existing search box to find every item in a bag by its `No Tas` value. When the query is a complete bag number such as `tas 22`, compare the full bag number so the results show only items in that bag. Keep the existing `Ket` and `No Barang` search for regular queries.
+
+- Match bag queries regardless of capitalization and spacing. Treat `Tas 22`, `TAS 22`, and `Tas22` as the same bag. The inventory export already contains more than one spelling.
+- Update results on every keystroke or deletion. An incomplete bag query such as `tas` can show matching bags as the user types. A complete bag query such as `tas 22` excludes other bags and rows that mention it only in their description.
+- Preserve the Sheet order and show every matching row, all six columns, and the result count. Update the search field label and placeholder to mention bag numbers.
+- Verify against the hosted Google Sheets inventory and the local CSV version. Check that equivalent spellings return the same rows, nearby bag numbers stay out of the results, and clearing the query restores the full inventory.
+
 ## Acceptance checks
 
 - Typing `rxking` or `RXKING` includes the row for `Seal gir depan rxking` and displays all six fields, including drawer `A10` and price `Rp35.000`.
