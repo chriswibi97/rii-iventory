@@ -52,6 +52,12 @@ The local development version loads its starting inventory from a CSV export. Re
 
 In the local CSV development version, the browser stores additions, edits, and deletions. Use the same browser profile and app address to see them after a reload. The CSV supplies the base inventory and retains its original contents. If a replacement CSV changes an original row, saved edits or deletions for the old row no longer apply.
 
+## Deployment flow
+
+GitHub stores the source code. GitHub Actions builds pushes to `main` and updates the existing Apps Script deployment once deployment credentials are configured. The hosted app uses the original Google Sheet for inventory. See the [deployment setup](apps-script/README.md).
+
+![Deployment and inventory flow](docs/deployment-flow.png)
+
 ## Build
 
 Run `npm run build` to type-check the app and create a static build in `dist/`. Run `npm run preview` to try that build locally.
