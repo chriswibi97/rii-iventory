@@ -57,3 +57,32 @@ Use the existing search box to find every item in a bag by its `No Tas` value. W
 - Searching `PAKING MANIPUL` includes both sample rows in drawers `MOG/3` and `MOG/4`, even with blank bag and item type fields.
 - A part number or partial part number such as `93102-268` matches the correct item. A drawer query such as `MOG/3` matches its inventory rows. A query with no matching description, part number, or drawer location shows zero matches.
 - Confirm keyboard input, paste, clearing, and the table on desktop and a narrow screen using the supplied CSV.
+
+## Inventory audit log
+
+Add an **Audit Log** tab to the original Google Sheet so editors can see which Google account made each successful change through the hosted app. Start with adds and edits. Keep **Hapus barang** hidden. Any deletion supported by the backend must follow the same logging rules.
+
+### What to record
+
+| Field | What it stores |
+| --- | --- |
+| Timestamp | Server-generated date and time, displayed in Jakarta time |
+| Account | Email of the signed-in Google account |
+| Action | Add, edit, or delete |
+| Item | Part number and description, where available |
+| Changes | Field names and their before/after values. For an add, record the new values. For a delete, record the previous values. |
+| Event ID | Unique ID for tracing the write and spotting duplicate events |
+
+### Implementation
+
+1. Add the Google email permission and resolve the email on the Apps Script server. Ask users to authorize the new permission when Google prompts them. If the email is unavailable, explain that the user must sign in and authorize before saving. People who share an account will appear under the same email.
+2. Read the original item on the server and compute what changed from the submitted values. Use the existing inventory version check to reject stale edits. Skip logging a save that changes nothing.
+3. Write the inventory change and append its audit entry in one Sheets API batch. If validation or the batch fails, show an error and keep the inventory and audit log consistent.
+4. Let existing Sheet editors review the log in Google Sheets. Editors can also modify that tab under the current permissions, so this is an operational history. If only the owner should be able to read or alter the log, use a separate owner-controlled log and design its write permissions before implementation.
+5. Deploy through the existing GitHub Actions workflow and keep the same shortcut. The log starts when the feature goes live and covers app writes. Direct changes in Google Sheets remain in Sheets history.
+
+### Verification
+
+- Use two different editor accounts to add and edit a test item. Check the recorded email, timestamp, part number, and changed fields against what each person did.
+- Verify that rejected or unchanged saves create no audit entries, and that a failed audit write leaves the inventory unchanged.
+- Verify that the deployed app still opens from the current shortcut and that **Hapus barang** remains hidden.

@@ -1,6 +1,6 @@
 import type { InventoryRow } from './inventory'
 
-type Snapshot = { rows: InventoryRow[]; version: string; savedId?: string }
+type Snapshot = { rows: InventoryRow[]; version: string }
 type Change = {
   action: 'add' | 'edit' | 'delete'
   version: string

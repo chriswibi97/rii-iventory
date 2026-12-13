@@ -1,5 +1,6 @@
 const INVENTORY_TAB = 'DB LACI YAMAHA';
 const INVENTORY_TAB_ID = 0;
+const AUDIT_TAB = 'Audit Log';
 const HEADERS = ['No Tas', 'No Barang', 'Jenis Barang', 'Ket', 'No Laci', 'Harga'];
 
 function doGet() {
@@ -27,7 +28,7 @@ function updateSheetInventory(change) {
     if (!change || change.version !== snapshot.version) {
       throw new Error('Inventaris telah berubah. Muat ulang halaman sebelum menyimpan lagi.');
     }
-    const row = snapshot.rows.find(item => item.id === change.id);
+    const row = change.action === 'add' ? undefined : snapshot.rows.find(item => item.id === change.id);
     if (change.action !== 'add' && !row) throw new Error('Barang tidak ditemukan.');
     const tab = snapshot.tab;
     const rowNumber = row ? Number(row.id) : tab.getLastRow() + 1;
@@ -41,6 +42,9 @@ function updateSheetInventory(change) {
         !values.some(value => value.trim()) || (change.action === 'add' && !values[3].trim())) {
         throw new Error('Data barang tidak valid.');
       }
+      if (change.action === 'edit' && values.every((value, index) => value === row.values[index])) {
+        return { rows: snapshot.rows, version: snapshot.version };
+      }
       cells = values.map((value, index) => {
         // Keep the original cell type and formula when its displayed value did not change.
         if (row && value === row.values[index]) return snapshot.cells[rowNumber - 2]?.[index] || {};
@@ -50,6 +54,9 @@ function updateSheetInventory(change) {
         return { userEnteredValue: Number.isSafeInteger(amount) ? { numberValue: amount } : { stringValue: value } };
       });
     }
+    const email = Session.getActiveUser().getEmail().trim();
+    if (!email) throw new Error('Akun Google tidak dapat diidentifikasi. Masuk dan izinkan akses email sebelum menyimpan.');
+
     const requests = [];
     if (rowNumber > tab.getMaxRows()) {
       requests.push({ appendDimension: { sheetId: INVENTORY_TAB_ID, dimension: 'ROWS', length: rowNumber - tab.getMaxRows() } });
@@ -61,12 +68,50 @@ function updateSheetInventory(change) {
         fields: 'userEnteredValue'
       }
     });
+    const before = row?.values ?? HEADERS.map(() => '');
+    const after = change.action === 'delete' ? HEADERS.map(() => '') : values;
+    requests.push(...auditRequests_(tab.getParent(), email, change.action, before, after));
     Sheets.Spreadsheets.batchUpdate({ requests }, inventoryId_());
     const saved = readInventory_();
-    return { rows: saved.rows, version: saved.version, savedId: String(rowNumber) };
+    return { rows: saved.rows, version: saved.version };
   } finally {
     lock.releaseLock();
   }
+}
+
+function auditRequests_(spreadsheet, email, action, before, after) {
+  const columns = ['Timestamp (Jakarta)', 'Account', 'Action', 'No Barang', 'Ket', 'Changed Fields', 'Event ID',
+    ...HEADERS.flatMap(header => ['Before ' + header, 'After ' + header])];
+  const changed = HEADERS.filter((_, index) => before[index] !== after[index]);
+  const item = action === 'delete' ? before : after;
+  const entry = [
+    Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss'),
+    email, action, item[1], item[3], changed.join(', '), Utilities.getUuid(),
+    ...HEADERS.flatMap((_, index) => before[index] === after[index] ? ['', ''] : [before[index], after[index]])
+  ];
+  const log = spreadsheet.getSheetByName(AUDIT_TAB);
+  const requests = [];
+  let sheetId = log?.getSheetId();
+  if (!log) {
+    const usedIds = new Set(spreadsheet.getSheets().map(sheet => sheet.getSheetId()));
+    sheetId = 1;
+    while (usedIds.has(sheetId)) sheetId++;
+    requests.push({ addSheet: { properties: { sheetId, title: AUDIT_TAB, gridProperties: { frozenRowCount: 1 } } } });
+  }
+  const empty = !log || log.getLastRow() === 0;
+  if (!empty) {
+    const header = log.getRange(1, 1, 1, columns.length).getDisplayValues()[0];
+    if (!columns.every((column, index) => header[index] === column)) {
+      throw new Error('Header Audit Log tidak sesuai. Perubahan belum disimpan.');
+    }
+  }
+  const rows = empty ? [columns, entry] : [entry];
+  requests.push({ appendCells: {
+    sheetId,
+    rows: rows.map(row => ({ values: row.map(value => ({ userEnteredValue: { stringValue: value } })) })),
+    fields: 'userEnteredValue'
+  } });
+  return requests;
 }
 
 function inventoryId_() {

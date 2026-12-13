@@ -150,20 +150,19 @@ form.addEventListener('submit', async event => {
     return
   }
 
-  let savedId: string
+  notice.classList.remove('celebrate')
+  notice.textContent = ''
   setSaving(true)
   try {
     if (usesGoogleSheet) {
       const saved = await requestSheet({ action: existing ? 'edit' : 'add', version: sheetVersion, id: existing?.id, values })
       inventory = saved.rows
       sheetVersion = saved.version
-      savedId = saved.savedId!
     } else {
       const row = existing ?? { id: 'new:' + crypto.randomUUID(), values }
       localStorage.setItem(storagePrefix + row.id, JSON.stringify(values))
       row.values = values
       if (!existing) inventory.push(row)
-      savedId = row.id
     }
   } catch (error) {
     console.error('Gagal menyimpan barang.', error)
@@ -175,16 +174,15 @@ form.addEventListener('submit', async event => {
     setSaving(false)
   }
 
+  form.reset()
   if (existing) {
     toast.classList.add('celebrate')
     returnHome('Perubahan barang berhasil disimpan.')
     return
   }
-  history.replaceState(null, '', itemUrl(savedId))
-  showPage()
-  title.focus()
+  inputs[0].focus()
   notice.classList.add('celebrate')
-  notice.textContent = 'Barang disimpan.'
+  notice.textContent = 'Barang disimpan. Anda bisa menambahkan barang berikutnya.'
 })
 
 function returnHome(message: string) {

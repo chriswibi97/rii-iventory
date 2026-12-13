@@ -48,12 +48,16 @@ The local development version loads its starting inventory from a CSV export. Re
 
 ## Manage inventory items
 
-- **Add** an item by selecting **Tambah barang** on the inventory page. Fill in **Ket** (item name or description) and any other details, then select **Simpan**. The app opens the saved item's detail page.
+- **Add** an item by selecting **Tambah barang** on the inventory page. Fill in **Ket** (item name or description) and any other details, then select **Simpan**. After a successful save, the form clears so you can enter the next item.
 - **Edit** an item by clicking its row in the inventory list. Change any of the six fields and select **Simpan**. The app shows a success message and returns to the full inventory list.
 
 The app currently offers adding and editing. Use the original Google Sheet if you need to remove an item.
 
 In the local CSV development version, the browser stores additions, edits, and deletions. Use the same browser profile and app address to see them after a reload. The CSV supplies the base inventory and retains its original contents. If a replacement CSV changes an original row, saved edits or deletions for the old row no longer apply.
+
+## Inventory audit log
+
+The hosted app records each successful inventory change in the original spreadsheet's **Audit Log** tab. Entries include the signed-in Google account, Jakarta time, the item, and before/after values. Google may ask editors to grant email access on their next visit. Existing spreadsheet editors can view and edit the log in Google Sheets.
 
 ## Deployment flow
 
