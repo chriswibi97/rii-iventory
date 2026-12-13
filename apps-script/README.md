@@ -23,3 +23,11 @@ Before enabling deployment, set the production project's `INVENTORY_SHEET_ID` sc
 | `GOOGLE_OAUTH_REFRESH_TOKEN` | Deployment owner's OAuth refresh token |
 
 Run **Deploy inventory app** from the GitHub Actions tab after setting the secrets. The workflow verifies that the deployment ID, new version, and web app URL match. Open the app with an existing Sheet editor to verify inventory loads. The app's runtime authorization continues to use each user's Google account.
+
+## Save performance
+
+Version 6 loaded the full inventory before and after each successful write. The observed production execution totals were approximately 13.7 to 17.0 seconds for the sample saves. That version recorded only total runtime, so it has no measured per-step baseline.
+
+The current implementation reads only the target row for edits and uses the same atomic Sheets batch to return the saved row. A browser reload fetches the latest full inventory when needed.
+
+Compare successful add/edit runs in Apps Script Executions. The server logs an `inventory-save-timing` event without item or account details. For successful saves, the browser console also shows the available phase timings in milliseconds. Use `permissionMs`, `lockMs`, `rowReadMs` (edits/deletes), `locateAddMs` (adds), `auditPrepareMs`, `writeMs`, and `totalMs`. Measure several saves of each type under similar conditions.

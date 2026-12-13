@@ -24,14 +24,14 @@ const number = new Intl.NumberFormat('id-ID')
 const nameIndex = columns.indexOf('Ket')
 const storagePrefix = 'rii-inventory:item:'
 let inventory: InventoryRow[] | undefined
-let activeId: string | undefined
-let sheetVersion = ''
+let activeItem: InventoryRow | undefined
 let saving = false
 const saveButton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
 
 function setSaving(value: boolean) {
   saving = value
   saveButton.disabled = value
+  saveButton.textContent = value ? 'Menyimpan…' : 'Simpan'
   deleteButton.disabled = value
 }
 
@@ -109,7 +109,7 @@ function showPage(announce = false) {
   const isDetail = isNew || hash.startsWith('#item/')
   list.hidden = isDetail
   detail.hidden = !isDetail
-  activeId = item?.id
+  activeItem = item
   notice.classList.remove('celebrate')
   notice.textContent = ''
   if (!isDetail) {
@@ -141,8 +141,9 @@ form.addEventListener('submit', async event => {
   event.preventDefault()
   if (saving) return
   if (!inventory) return
-  const existing = inventory.find(row => row.id === activeId)
+  const existing = activeItem
   if (!existing && location.hash !== '#new') return
+  const formPage = location.hash
   const values = inputs.map(input => input.value)
   if ((!existing || existing.values[nameIndex].trim()) && !values[nameIndex].trim()) {
     inputs[nameIndex].setCustomValidity('Isi nama atau keterangan barang.')
@@ -151,13 +152,19 @@ form.addEventListener('submit', async event => {
   }
 
   notice.classList.remove('celebrate')
-  notice.textContent = ''
+  notice.textContent = 'Menyimpan…'
   setSaving(true)
   try {
     if (usesGoogleSheet) {
-      const saved = await requestSheet({ action: existing ? 'edit' : 'add', version: sheetVersion, id: existing?.id, values })
-      inventory = saved.rows
-      sheetVersion = saved.version
+      const saved = await requestSheet({ action: existing ? 'edit' : 'add', version: existing?.version, id: existing?.id, values })
+      console.info('Inventory save timings (ms)', saved.timings)
+      if (saved.item) {
+        const item = saved.item
+        inventory = existing
+          ? inventory.map(row => row.id === item.id ? item : row)
+          : [...inventory.filter(row => row.id !== item.id), item]
+      }
+      if (saved.refreshNeeded) void refreshInventory()
     } else {
       const row = existing ?? { id: 'new:' + crypto.randomUUID(), values }
       localStorage.setItem(storagePrefix + row.id, JSON.stringify(values))
@@ -174,6 +181,10 @@ form.addEventListener('submit', async event => {
     setSaving(false)
   }
 
+  if (location.hash !== formPage) {
+    if (!list.hidden) renderResults()
+    return
+  }
   form.reset()
   if (existing) {
     toast.classList.add('celebrate')
@@ -204,14 +215,14 @@ deleteButton.addEventListener('click', () => {
 })
 
 deleteDialog.addEventListener('close', async () => {
-  if (deleteDialog.returnValue !== 'delete' || !inventory || !activeId || saving) return
-  const id = activeId
+  if (deleteDialog.returnValue !== 'delete' || !inventory || !activeItem || saving) return
+  const { id, version } = activeItem
   setSaving(true)
   try {
     if (usesGoogleSheet) {
-      const saved = await requestSheet({ action: 'delete', version: sheetVersion, id })
-      inventory = saved.rows
-      sheetVersion = saved.version
+      const saved = await requestSheet({ action: 'delete', version, id })
+      console.info('Inventory save timings (ms)', saved.timings)
+      inventory = inventory.filter(row => row.id !== saved.deletedId)
     } else {
       localStorage.setItem(storagePrefix + id, deleted)
       inventory = inventory.filter(row => row.id !== id)
@@ -230,12 +241,24 @@ deleteDialog.addEventListener('close', async () => {
   returnHome('Barang berhasil dihapus.')
 })
 
+async function refreshInventory() {
+  const current = inventory
+  try {
+    const snapshot = await requestSheet()
+    if (inventory === current && !saving) {
+      inventory = snapshot.rows
+      if (!list.hidden) renderResults()
+    }
+  } catch (error) {
+    console.error('Gagal menyegarkan inventaris.', error)
+  }
+}
+
 async function loadInventory() {
   try {
     if (usesGoogleSheet) {
       const snapshot = await requestSheet()
       inventory = snapshot.rows
-      sheetVersion = snapshot.version
       add.hidden = false
       showPage()
       return

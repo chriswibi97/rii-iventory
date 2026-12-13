@@ -15,50 +15,73 @@ function doGet() {
 
 function loadSheetInventory() {
   requireInventoryEditor_();
-  const snapshot = readInventory_();
-  return { rows: snapshot.rows, version: snapshot.version };
+  return { rows: readInventory_() };
 }
 
 function updateSheetInventory(change) {
-  requireInventoryEditor_();
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  const started = Date.now();
+  const timings = {};
+  let phaseStarted = started;
+  let lock;
+  let outcome = 'failed';
+  const action = change?.action;
   try {
-    const snapshot = readInventory_();
-    if (!change || change.version !== snapshot.version) {
-      throw new Error('Inventaris telah berubah. Muat ulang halaman sebelum menyimpan lagi.');
-    }
-    const row = change.action === 'add' ? undefined : snapshot.rows.find(item => item.id === change.id);
-    if (change.action !== 'add' && !row) throw new Error('Barang tidak ditemukan.');
-    const tab = snapshot.tab;
-    const rowNumber = row ? Number(row.id) : tab.getLastRow() + 1;
+    requireInventoryEditor_();
+    timings.permissionMs = Date.now() - phaseStarted;
+
+    if (!['add', 'edit', 'delete'].includes(action)) throw new Error('Tindakan tidak valid.');
     const values = change.values;
-    let cells;
-    if (change.action === 'delete') {
-      cells = HEADERS.map(() => ({}));
-    } else {
-      if (!['add', 'edit'].includes(change.action) || !Array.isArray(values) ||
-        values.length !== HEADERS.length || values.some(value => typeof value !== 'string' || value.length > 50000) ||
-        !values.some(value => value.trim()) || (change.action === 'add' && !values[3].trim())) {
-        throw new Error('Data barang tidak valid.');
-      }
-      if (change.action === 'edit' && values.every((value, index) => value === row.values[index])) {
-        return { rows: snapshot.rows, version: snapshot.version };
-      }
-      cells = values.map((value, index) => {
-        // Keep the original cell type and formula when its displayed value did not change.
-        if (row && value === row.values[index]) return snapshot.cells[rowNumber - 2]?.[index] || {};
-        if (!value) return {};
-        const rupiah = index === 5 && /^(?:Rp\s*)?\d+(?:\.\d{3})*$/i.test(value.trim());
-        const amount = rupiah ? Number(value.replace(/[^0-9]/g, '')) : NaN;
-        return { userEnteredValue: Number.isSafeInteger(amount) ? { numberValue: amount } : { stringValue: value } };
-      });
+    if (action !== 'delete' && (!Array.isArray(values) || values.length !== HEADERS.length ||
+        values.some(value => typeof value !== 'string' || value.length > 50000) ||
+        !values.some(value => value.trim()) || (action === 'add' && !values[3].trim()))) {
+      throw new Error('Data barang tidak valid.');
     }
+
+    phaseStarted = Date.now();
+    const scriptLock = LockService.getScriptLock();
+    scriptLock.waitLock(10000);
+    lock = scriptLock;
+    timings.lockMs = Date.now() - phaseStarted;
+
+    const spreadsheetId = inventoryId_();
+    phaseStarted = Date.now();
+    let tab;
+    let rowNumber;
+    let previous;
+    if (action === 'add') {
+      tab = inventoryTab_();
+      rowNumber = Math.max(2, tab.getLastRow()) + 1;
+      timings.locateAddMs = Date.now() - phaseStarted;
+    } else {
+      rowNumber = Number(change.id);
+      if (!Number.isSafeInteger(rowNumber) || rowNumber < 3 || String(rowNumber) !== change.id || !change.version) {
+        throw new Error('Muat ulang halaman sebelum menyimpan perubahan.');
+      }
+      previous = readInventoryRow_(spreadsheetId, rowNumber);
+      timings.rowReadMs = Date.now() - phaseStarted;
+      if (!previous || previous.item.version !== change.version) {
+        throw new Error('Barang ini telah berubah atau dipindah. Muat ulang halaman sebelum menyimpan lagi.');
+      }
+      if (action === 'edit' && values.every((value, index) => value === previous.item.values[index])) {
+        outcome = 'unchanged';
+        timings.totalMs = Date.now() - started;
+        return { item: previous.item, timings };
+      }
+    }
+
+    const cells = action === 'delete' ? HEADERS.map(() => ({})) : values.map((value, index) => {
+      // Retain unchanged formulas and original cell types.
+      if (previous && value === previous.item.values[index]) return previous.cells[index];
+      if (!value) return {};
+      const rupiah = index === 5 && /^(?:Rp\s*)?\d+(?:\.\d{3})*$/i.test(value.trim());
+      const amount = rupiah ? Number(value.replace(/[^0-9]/g, '')) : NaN;
+      return { userEnteredValue: Number.isSafeInteger(amount) ? { numberValue: amount } : { stringValue: value } };
+    });
     const email = Session.getActiveUser().getEmail().trim();
     if (!email) throw new Error('Akun Google tidak dapat diidentifikasi. Masuk dan izinkan akses email sebelum menyimpan.');
 
     const requests = [];
-    if (rowNumber > tab.getMaxRows()) {
+    if (tab && rowNumber > tab.getMaxRows()) {
       requests.push({ appendDimension: { sheetId: INVENTORY_TAB_ID, dimension: 'ROWS', length: rowNumber - tab.getMaxRows() } });
     }
     requests.push({
@@ -68,14 +91,48 @@ function updateSheetInventory(change) {
         fields: 'userEnteredValue'
       }
     });
-    const before = row?.values ?? HEADERS.map(() => '');
-    const after = change.action === 'delete' ? HEADERS.map(() => '') : values;
-    requests.push(...auditRequests_(tab.getParent(), email, change.action, before, after));
-    Sheets.Spreadsheets.batchUpdate({ requests }, inventoryId_());
-    const saved = readInventory_();
-    return { rows: saved.rows, version: saved.version };
+
+    phaseStarted = Date.now();
+    const before = previous?.item.values ?? HEADERS.map(() => '');
+    const after = action === 'delete' ? HEADERS.map(() => '') : values;
+    const spreadsheet = tab ? tab.getParent() : SpreadsheetApp.openById(spreadsheetId);
+    requests.push(...auditRequests_(spreadsheet, email, action, before, after));
+    timings.auditPrepareMs = Date.now() - phaseStarted;
+
+    phaseStarted = Date.now();
+    const response = Sheets.Spreadsheets.batchUpdate({
+      requests,
+      ...(action === 'delete' ? {} : {
+        includeSpreadsheetInResponse: true,
+        responseRanges: [inventoryRange_(rowNumber, rowNumber)],
+        responseIncludeGridData: true
+      })
+    }, spreadsheetId, {
+      fields: 'updatedSpreadsheet(sheets(properties(sheetId),data(startRow,rowData(values(userEnteredValue,formattedValue))))'
+        + ')'
+    });
+    timings.writeMs = Date.now() - phaseStarted;
+    outcome = 'saved';
+
+    if (action === 'delete') {
+      timings.totalMs = Date.now() - started;
+      return { deletedId: String(rowNumber), timings };
+    }
+    const saved = inventoryRowFromResponse_(response.updatedSpreadsheet, rowNumber);
+    if (!saved) {
+      // The write succeeded. Avoid prompting a retry if Google omits the row from its response.
+      timings.totalMs = Date.now() - started;
+      return { refreshNeeded: true, timings };
+    }
+    timings.totalMs = Date.now() - started;
+    return { item: saved.item, timings };
   } finally {
-    lock.releaseLock();
+    lock?.releaseLock();
+    console.info(JSON.stringify({
+      event: 'inventory-save-timing', strategy: 'single-row',
+      action: ['add', 'edit', 'delete'].includes(action) ? action : 'invalid',
+      outcome, ...timings, totalMs: Date.now() - started
+    }));
   }
 }
 
@@ -127,22 +184,54 @@ function requireInventoryEditor_() {
   }
 }
 
-function readInventory_() {
+function inventoryTab_() {
   const tab = SpreadsheetApp.openById(inventoryId_()).getSheetByName(INVENTORY_TAB);
   if (!tab || tab.getSheetId() !== INVENTORY_TAB_ID) throw new Error('Tab inventaris tidak ditemukan.');
+  return tab;
+}
+
+function inventoryRange_(first, last) {
+  return "'" + INVENTORY_TAB + "'!A" + first + ':F' + last;
+}
+
+function readInventory_() {
+  const tab = inventoryTab_();
   const last = Math.max(2, tab.getLastRow());
   const data = Sheets.Spreadsheets.get(inventoryId_(), {
-    ranges: ["'" + INVENTORY_TAB + "'!A2:F" + last],
-    fields: 'sheets(data(rowData(values(userEnteredValue,formattedValue)))'
-      + ')'
+    ranges: [inventoryRange_(2, last)],
+    fields: 'sheets(data(rowData(values(userEnteredValue,formattedValue)))' + ')'
   }).sheets[0].data[0].rowData || [];
-  const displayed = data.map(row => HEADERS.map((_, index) => row.values?.[index]?.formattedValue ?? ''));
-  if (!HEADERS.every((header, index) => displayed[0]?.[index] === header)) throw new Error('Header inventaris tidak sesuai.');
-  const rows = displayed.slice(1).flatMap((values, index) =>
-    values.some(value => value.trim()) ? [{ id: String(index + 3), values }] : []);
-  const cells = data.map(row => Array.from(row.values || [], cell =>
-    cell.userEnteredValue ? { userEnteredValue: cell.userEnteredValue } : {}));
+  if (!HEADERS.every((header, index) => data[0]?.values?.[index]?.formattedValue === header)) {
+    throw new Error('Header inventaris tidak sesuai.');
+  }
+  return data.slice(1).flatMap((row, index) => {
+    const parsed = inventoryRow_(row, index + 3);
+    return parsed ? [parsed.item] : [];
+  });
+}
+
+function readInventoryRow_(spreadsheetId, rowNumber) {
+  const response = Sheets.Spreadsheets.get(spreadsheetId, {
+    ranges: [inventoryRange_(rowNumber, rowNumber)],
+    fields: 'sheets(properties(sheetId),data(startRow,rowData(values(userEnteredValue,formattedValue))))'
+  });
+  return inventoryRowFromResponse_(response, rowNumber);
+}
+
+function inventoryRowFromResponse_(response, rowNumber) {
+  const sheet = response?.sheets?.find(candidate => (candidate.properties?.sheetId ?? 0) === INVENTORY_TAB_ID);
+  const grid = sheet?.data?.find(data => (data.startRow ?? 0) === rowNumber - 1);
+  return inventoryRow_(grid?.rowData?.[0], rowNumber);
+}
+
+function inventoryRow_(row, rowNumber) {
+  const values = HEADERS.map((_, index) => row?.values?.[index]?.formattedValue ?? '');
+  if (!values.some(value => value.trim())) return undefined;
+  const cells = HEADERS.map((_, index) => {
+    const entered = row?.values?.[index]?.userEnteredValue;
+    return entered ? { userEnteredValue: entered } : {};
+  });
   const version = Utilities.base64EncodeWebSafe(Utilities.computeDigest(
-    Utilities.DigestAlgorithm.SHA_256, JSON.stringify({ displayed, cells })));
-  return { rows, cells, version, tab };
+    Utilities.DigestAlgorithm.SHA_256, JSON.stringify([rowNumber, values, cells])));
+  return { item: { id: String(rowNumber), values, version }, cells };
 }

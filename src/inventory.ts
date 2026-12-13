@@ -4,6 +4,7 @@ export const columns = ['No Tas', 'No Barang', 'Jenis Barang', 'Ket', 'No Laci',
 
 export interface InventoryRow {
   id: string
+  version?: string
   values: string[]
 }
 
