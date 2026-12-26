@@ -1,4 +1,4 @@
-# Inventaris Yamaha
+# Mack Motor
 
 Search Yamaha inventory by item name, description, part number, bag number, or drawer location. Results update as you type or delete and show all six inventory columns. Clear the search to show the full inventory.
 
@@ -38,9 +38,9 @@ On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd ci` and `npm.cmd run de
 
 Name, part-number, and drawer searches ignore capitalization and match text anywhere in those columns. A complete bag query matches only that bag. Typing, deleting, or clearing updates the results immediately. Every match shows all six columns.
 
-## Love theme
+## Interface
 
-The rose-and-cream home page opens with floating hearts and two heart-firework bursts. Saving a new or edited item triggers a heart celebration. The app follows your device's reduced-motion setting.
+The app uses a professional blue theme.
 
 ## Update the local development CSV
 
@@ -51,7 +51,7 @@ The local development version loads its starting inventory from a CSV export. Re
 - **Add** an item by selecting **Tambah barang** on the inventory page. Fill in **Ket** (item name or description) and any other details, then select **Simpan**. After a successful save, the form clears so you can enter the next item.
 - **Edit** an item by clicking its row in the inventory list. Change any of the six fields and select **Simpan**. The app shows a success message and returns to the full inventory list.
 
-The app currently offers adding and editing. Use the original Google Sheet if you need to remove an item.
+- **Delete** an item by opening its detail page, selecting **Hapus barang**, and confirming **Ya, hapus**. The audit log records the deletion.
 
 In the local CSV development version, the browser stores additions, edits, and deletions. Use the same browser profile and app address to see them after a reload. The CSV supplies the base inventory and retains its original contents. If a replacement CSV changes an original row, saved edits or deletions for the old row no longer apply.
 

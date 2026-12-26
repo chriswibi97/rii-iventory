@@ -6,10 +6,10 @@ const HEADERS = ['No Tas', 'No Barang', 'Jenis Barang', 'Ket', 'No Laci', 'Harga
 function doGet() {
   try {
     requireInventoryEditor_();
-    return HtmlService.createHtmlOutputFromFile('Index').setTitle('Inventaris Yamaha');
+    return HtmlService.createHtmlOutputFromFile('Index').setTitle('Mack Motor');
   } catch (error) {
     return HtmlService.createHtmlOutput('<p>Akses ditolak. Masuk dengan akun Google yang dapat mengedit inventaris.</p>')
-      .setTitle('Inventaris Yamaha');
+      .setTitle('Mack Motor');
   }
 }
 

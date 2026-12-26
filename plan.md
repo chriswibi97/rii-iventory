@@ -60,7 +60,7 @@ Use the existing search box to find every item in a bag by its `No Tas` value. W
 
 ## Inventory audit log
 
-Add an **Audit Log** tab to the original Google Sheet so editors can see which Google account made each successful change through the hosted app. Start with adds and edits. Keep **Hapus barang** hidden. Any deletion supported by the backend must follow the same logging rules.
+Add an **Audit Log** tab to the original Google Sheet so editors can see which Google account made each successful change through the hosted app. Record adds, edits, and confirmed deletions through **Hapus barang**.
 
 ### What to record
 
@@ -85,4 +85,4 @@ Add an **Audit Log** tab to the original Google Sheet so editors can see which G
 
 - Use two different editor accounts to add and edit a test item. Check the recorded email, timestamp, part number, and changed fields against what each person did.
 - Verify that rejected or unchanged saves create no audit entries, and that a failed audit write leaves the inventory unchanged.
-- Verify that the deployed app still opens from the current shortcut and that **Hapus barang** remains hidden.
+- Verify that the deployed app still opens from the current shortcut and that **Hapus barang** is available on existing items and requires confirmation.

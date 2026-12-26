@@ -110,7 +110,7 @@ function showPage(announce = false) {
   list.hidden = isDetail
   detail.hidden = !isDetail
   activeItem = item
-  notice.classList.remove('celebrate')
+
   notice.textContent = ''
   if (!isDetail) {
     renderResults()
@@ -120,6 +120,7 @@ function showPage(announce = false) {
 
   title.textContent = isNew ? 'Tambah barang' : item ? 'Detail barang' : 'Barang tidak ditemukan'
   form.hidden = !isNew && !item
+  deleteButton.hidden = !item
   if (!form.hidden) {
     inputs.forEach((input, index) => { input.value = item?.values[index] ?? '' })
     inputs[nameIndex].required = isNew
@@ -151,7 +152,6 @@ form.addEventListener('submit', async event => {
     return
   }
 
-  notice.classList.remove('celebrate')
   notice.textContent = 'Menyimpan…'
   setSaving(true)
   try {
@@ -187,12 +187,12 @@ form.addEventListener('submit', async event => {
   }
   form.reset()
   if (existing) {
-    toast.classList.add('celebrate')
+
     returnHome('Perubahan barang berhasil disimpan.')
     return
   }
   inputs[0].focus()
-  notice.classList.add('celebrate')
+
   notice.textContent = 'Barang disimpan. Anda bisa menambahkan barang berikutnya.'
 })
 
@@ -204,7 +204,7 @@ function returnHome(message: string) {
   toast.textContent = message
   window.clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => {
-    toast.classList.remove('celebrate')
+
     toast.textContent = ''
   }, 4500)
 }
@@ -237,7 +237,6 @@ deleteDialog.addEventListener('close', async () => {
     setSaving(false)
   }
 
-  toast.classList.remove('celebrate')
   returnHome('Barang berhasil dihapus.')
 })
 
